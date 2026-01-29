@@ -1,0 +1,64 @@
+\documentclass[tikz, border=5mm]{standalone}
+\usepackage{pgfplots}
+%\pgfplotsset{compat=1.18} % Use a recent compatibility level
+
+\begin{document}
+	\begin{tikzpicture}[
+				declare function={
+				h=1; % smoothing length
+				cutoff=2;
+				q(\x)=abs(\x)/h;
+				t1(\x)=max(1-q(\x), 0);
+				t2(\x)=max(2-q(\x), 0);
+				norm=15/(14 * pi * h * h);
+				normEuroGraphics=40/(7 * pi * h^2);
+				monaghankernel(\x)=norm*(t2(\x)*t2(\x)*t2(\x) -4 * t1(\x) * t1(\x) * t1(\x));
+				teschnerskernel(\x)=norm*(
+				(q(\x)<=1) *             ((2-q(\x))^3 - 4*(1-q(\x))^3) +
+				(q(\x)<2) * (q(\x)>1) * ((2-q(\x))^3));
+				monaghangradient(\x)=norm*(
+				\x >= 0 ?
+				3*(2-\x)^2 - 12*(1-\x)^2
+				: -3*(2+\x)^2 + 12*(1+\x)^2);
+				eurographicskernel(\x)=normEuroGraphics*(
+				(q(\x)<=0.5) *            (6 *(q(\x)^3 -q(\x)^2) + 1) +
+				(q(\x)<1) * (q(\x)>0.5) * (2*(1-q(\x))^3));
+			},
+			]
+			\begin{axis}[
+				xmin=0, xmax=7,
+				ymin=0, ymax=4,
+				ticks=none, % Hide axis ticks and labels
+				axis equal image, % Ensure circles look like circles
+				enlargelimits=true,
+				]
+				
+				% Define fluid particle position
+				\pgfmathsetmacro{\cx}{3.5} % Centered horizontally
+				\pgfmathsetmacro{\cyy}{2.5} % Positioned above the boundary layers
+				
+				% Draw boundary particles (two layers at y=1 and y=2)
+				\foreach \xpos in {1, 2, 3, 4, 5, 6} {
+					\foreach \ypos in {1, 2} {			
+						
+						% Calculate distance from fluid particle center (\cx, \cyy)
+						\pgfmathsetmacro{\dist}{sqrt((\xpos - \cx) * (\xpos - \cx) + (\ypos - \cyy) * (\ypos - \cyy))}
+						
+						% Calculate raw kernel value using pgfmath functions
+						\pgfmathsetmacro{\rawkernelvalue}{teschnerskernel(\dist) / teschnerskernel(0)}
+						\pgfmathsetmacro{\opa}{\rawkernelvalue}
+						\pgfmathprintnumberto[fixed,precision=2]{\pgfmathresult}{\opa}
+						\pgfmathparse{min(max(\opa,0),1)}
+						\edef\opa{\pgfmathresult}
+						
+						\addplot[fill=lightgray, draw=lightgray, mark=*, mark size=8pt] coordinates {(\xpos, \ypos)};
+						
+
+						%\addplot[fill=green, draw=green, opacity={\opa}, mark=*, mark size=8pt] coordinates {(\xpos,\ypos)};
+					}
+				}
+				
+				\addplot [forget plot, fill=red, draw=black, mark=*, mark size=8pt, mark options={fill=red, draw=black}] coordinates {(\cx, \cyy)};
+		\end{axis}
+	\end{tikzpicture}
+\end{document}

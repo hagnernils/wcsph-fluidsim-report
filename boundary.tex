@@ -1,0 +1,114 @@
+\documentclass[tikz,convert={outfile=boundary_forces.svg}]{standalone}
+\usetikzlibrary{decorations.pathreplacing, backgrounds, calc, arrows}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{ifthen}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.5.1}
+
+\begin{document}
+	
+	\begin{tikzpicture}
+		\begin{axis}[show background rectangle,
+			%ticks=none,
+			background rectangle/.style={fill=white},
+			declare function={
+				kernel(\x)=(5/(14 * 3.1419 * 4)) * ((abs(\x) < 2) ? ((abs(\x < 1)) ? ((2-abs(\x))^3 - 4*(1-abs(\x))^3) : ((2-abs(\x))^3)) : (0));
+				gradient(\x)=(abs(\x) < 2 ? (
+				\x >= 0 ? 3*(2-\x)^2 - 12*(1-\x)^2 : -3*(2+\x)^2 + 12*(1+\x)^2
+				) : ( 0 ));
+				abssgn(\x)=();
+			},
+		    %axis line style={draw=none},
+		    ymin=0, ymax=5,
+		    xmin=0, xmax=7,
+		    ]
+
+				% First layer of circles
+	%\pgfplotsinvokeforeach{1,...,5} {
+%		\foreach \dx in {1,...,5} {
+%			\foreach \dy in {1,2} {
+%				\pgfmathsetmacro{\dxy}{sqrt((\cx - #1)^2 + (\dy - \cyy)^2)}
+%				\pgfmathsetmacro{\opa}{kernel(\dxy) / kernel(0)}
+%				\fill[lightgray] (#1, \dy) circle (0.5cm);
+%				\fill[green, opacity=\opa] (#1, \dy) circle (0.5cm);	\pgfmathsetmacro{\opal}{(\opa > 0 ? 1 : 0)}
+%				%\pgfmathsetmacro{\gradvalue}{(gradient(\dxy))}
+%				\pgfkeys{/pgf/number format/.cd,fixed,precision=2}
+%				\draw[opacity=\opal, font=\scriptsize] (#1, \dy) node[below] {\pgfmathprintnumber{\opa}};
+%				\coordinate (A) at (#1,\dy);
+%				\coordinate (B) at (\cx,\cyy);
+%				\pgfmathsetmacro{\gradx}{\cx * gradient(\dxy)}
+%				\pgfmathsetmacro{\grady}{\cyy * gradient(\dxy)}
+%				%\draw[->, thick, opacity=\opa] (A)--(B);
+%				%\addplot[quiver={x=#1, y=\dy, u=\cx< v=\cy}] {0};
+%				%\draw[->, thick, opacity=\opal] (A)--($(A)!0.77!(B)$);
+%				%\draw[->, thick, opacity=\opal] (A)--(\gradx, \grady);
+%			}
+%		}
+	
+	\pgfmathsetmacro{\cyy}{2.5}
+	\pgfmathsetmacro{\cx}{3}
+	\filldraw[red] (\cx, \cyy) circle (0.5cm);
+	
+	% First layer of circles
+	\pgfplotsinvokeforeach{1,...,5} {
+			\foreach \dy in {1,2,3,4} {
+					\pgfmathsetmacro{\dxy}{sqrt((#1 - \cx)^2 + (\dy - \cyy)^2)}
+			
+%					\pgfmathdeclarefunction{kernel}{1}{
+%							\pgfmathsetmacro{\x}{0.5 * #1}
+%							\pgfmathparse{((abs(\x) < 2) ? ((abs(\x < 1)) ? ((2-abs(\x))^3 - 4*(1-abs(\x))^3) : ((2-abs(\x))^3)) : (0))}%
+%						}
+					\pgfmathsetmacro{\opa}{kernel(\dxy)}
+					%\fill[white] (#1, \dy) circle (0.5cm);
+					%\fill[green, opacity=(\opa)] (#1, \dy) circle (0.5cm);
+					#1, \dy, \dxy, \opa \par
+				}
+		}
+	
+%			\addplot[
+%			colormap/viridis,
+%			quiver={u=\thisrow{u}, v=\thisrow{v},
+%				every arrow/.append style={line width=2pt},},
+%				%scale arrows = 5},
+%			%quiver/colored = {mapped color},
+%			%-stealth,
+%			y coord trafo/.code={\pgfmathparse{#1/100}},
+%			x coord trafo/.code={\pgfmathparse{#1/100}},
+%			%y coord inv trafo/.code={\pgfmathparse{pow(#1,2)}}
+%			] table {
+%				x   y           u           v
+%				0 1 0.004045579243670841 0.0026970528291138944
+%				0 2 0.020805179666042454 0.006935059888680817
+%				1 1 0.03033008588991063 0.03033008588991063
+%				1 2 0.08696784409369479 0.043483922046847395
+%				2 1 0.043483922046847395 0.08696784409369479
+%				2 2 0.11741747852752235 0.11741747852752235
+%				3 1 -0.0 0.125
+%				3 2 -0.0 0.15625
+%				4 1 -0.043483922046847395 0.08696784409369479
+%				4 2 -0.11741747852752235 0.11741747852752235
+%			};
+\end{axis}
+\end{tikzpicture}
+%
+%\pgfmathsetmacro{\cy}{3}
+%\pgfmathsetmacro{\cx}{3}
+%
+%% First layer of circles
+%\pgfplotsinvokeforeach{1,...,5} {
+%	\foreach \dy in {1,2,3,4} {
+%		\pgfmathsetmacro{\dxy}{sqrt((#1 - \cx)^2 + (\dy - \cy)^2)}
+%
+%		\pgfmathdeclarefunction{kernel}{1}{
+%			\pgfmathsetmacro{\x}{0.5 * #1}
+%			\pgfmathparse{((abs(\x) < 2) ? ((abs(\x < 1)) ? ((2-abs(\x))^3 - 4*(1-abs(\x))^3) : ((2-abs(\x))^3)) : (0))}%
+%		}
+%		\pgfmathsetmacro{\opa}{kernel(\dxy)}
+%		%\fill[white] (#1, \dy) circle (0.5cm);
+%		%\fill[green, opacity=(\opa)] (#1, \dy) circle (0.5cm);
+%		#1, \dy, \dxy, \opa \par
+%	}
+%}
+	
+\end{document}

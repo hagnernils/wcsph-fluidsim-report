@@ -1,0 +1,25 @@
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+
+# Bibliography / indexing
+*.idx
+*.ilg
+*.ind
+
+# Auxiliary directories
+_auto/
+latexmk/
+build/
+out/

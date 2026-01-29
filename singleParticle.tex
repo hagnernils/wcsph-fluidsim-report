@@ -1,0 +1,33 @@
+\documentclass[tikz,convert={outfile=SingleParticle.svg}]{standalone}
+\usetikzlibrary{decorations.pathreplacing}
+\usepackage{pgfplots}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{ifthen}
+\pgfmathsetseed{1}
+
+\begin{document}
+
+\begin{tikzpicture}
+	\begin{axis}[samples=100, axis lines=middle, clip=false, no marks]
+		\addplot[black, thick] table[x index=0, y index=2] {figures/SingleParticleSmall.txt};
+		\addlegendentry{y position above boundary}
+		
+		\addplot[red, thick] table[x index=0, y index=4] {figures/SingleParticleSmall.txt};
+		\addlegendentry{y velocity}
+		
+		\addplot[blue, thick] table[x index=0, y expr=log10(\thisrowno{5})] {figures/SingleParticleSmall.txt};
+		\addlegendentry{pressure}
+		
+		\addplot[green, thick] table[x index=0, y index=7] {figures/SingleParticleSmall.txt};
+		\addlegendentry{viscosity y acc}
+		
+		\addplot[cyan, thick] table[x index=0, y index=9] {figures/SingleParticleSmall.txt};
+		\addlegendentry{pressure y acc}
+		
+		\addplot[magenta, thick] table[x index=0, y expr=\thisrowno{6}+\thisrowno{8}+\thisrowno{10}] {figures/SingleParticleSmall.txt};
+		\addlegendentry{acceleration sum with gravity}
+		
+	\end{axis}
+\end{tikzpicture}
+\end{document}

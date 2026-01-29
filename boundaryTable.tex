@@ -1,0 +1,78 @@
+\documentclass[tikz, border=5mm]{standalone}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+\begin{document}
+	\begin{tikzpicture}[
+		declare function={
+			h=1;
+			q(\x)=abs(\x)/h;
+			norm=15/(14 * pi * h * h);
+			teschnerskernel(\x)=norm*(
+		(q(\x)<=1) *             ((2-q(\x))^3 - 4*(1-q(\x))^3) +
+		(q(\x)<2) * (q(\x)>1) * ((2-q(\x))^3));
+		},
+		]
+		\begin{axis}[
+			xmin=0, xmax=7,
+			ymin=0, ymax=4,
+			ticks=none,
+			axis equal image,
+			enlargelimits=false,
+			clip=false,
+			x=1cm, y=1cm, % make spacing=1 correspond to 1cm
+			]
+			
+			% particle diameter = 1cm -> mark size = 1cm = 28.4527pt
+			\def\particlesize{28.4527pt}
+			
+			% fluid particle center
+			\pgfmathsetmacro{\cx}{3.5}
+			\pgfmathsetmacro{\cy}{2.5}
+			
+			% Build the coordinate list with explicit meta w = clamp(W(r)/W(0), 0..1)
+			\def\coordlist{}
+			\foreach \xpos in {1,2,3,4,5,6} {
+				\foreach \ypos in {1,2} {
+					\pgfmathsetmacro{\dist}{sqrt((\xpos-\cx)^2 + (\ypos-\cy)^2)}
+					\pgfmathparse{teschnerskernel(\dist)/teschnerskernel(0)}
+					\pgfmathparse{min(max(\pgfmathresult,0),1)}
+					\edef\w{\pgfmathresult}
+					\xdef\coordlist{\coordlist (\xpos,\ypos) [\w]}
+				}
+			}
+			
+			% --------------------------------------------------
+			% Boundary particles: black->white based on kernel weight,
+			% using \pgfplotspointmetatransformed like the SO trick.
+			% --------------------------------------------------
+			\addplot[
+			only marks,
+			scatter,
+			mark=*,
+			mark size=\particlesize,
+			%fill=black,
+			draw=none,
+			point meta=explicit,
+			% transform meta: w in [0,1] -> integer-ish [0,1000]
+			meta expr=round(1000*\pgfplotspointmeta),
+			scatter/@pre marker code/.append style={
+				% SO-style: use transformed meta; normalize back to 0..1
+				/pgfplots/mark options={fill opacity={\pgfplotspointmetatransformed/1000}}
+			},
+			] coordinates {\coordlist};
+			
+			% --------------------------------------------------
+			% Fluid particle (red)
+			% --------------------------------------------------
+			\addplot[
+			only marks,
+			mark=*,
+			mark size=\particlesize,
+			fill=red,
+			draw=black
+			] coordinates {(\cx,\cy)};
+			
+		\end{axis}
+	\end{tikzpicture}
+\end{document}

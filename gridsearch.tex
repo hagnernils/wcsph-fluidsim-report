@@ -1,0 +1,51 @@
+\documentclass[tikz,convert={outfile=gridsearch.svg}]{standalone}
+\usetikzlibrary{decorations.pathreplacing}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{ifthen}
+\pgfmathsetseed{1}
+\begin{document}
+
+\begin{tikzpicture}[scale=1]
+	\pgfmathsetseed{1234}
+	
+	\draw[step=1,gray,thin] (0,0) grid (5,3);
+	
+	\pgfmathsetmacro{\cx}{2.2}
+	\pgfmathsetmacro{\cy}{1.6}
+	
+	% Cell index of the red particle (grid cells are size 1)
+	\pgfmathtruncatemacro{\cix}{floor(\cx)}
+	\pgfmathtruncatemacro{\ciy}{floor(\cy)}
+	
+	\foreach \x in {1,...,50}
+	{
+		\pgfmathsetmacro{\rx}{rand*2.5+2.5}
+		\pgfmathsetmacro{\ry}{rand*1.5+1.5}
+		
+		% Cell index of the current particle
+		\pgfmathtruncatemacro{\ix}{floor(\rx)}
+		\pgfmathtruncatemacro{\iy}{floor(\ry)}
+		
+		% In the 3x3 neighborhood of the red cell?
+		\pgfmathtruncatemacro{\inneigh}{(abs(\ix-\cix)<=1) && (abs(\iy-\ciy)<=1)}
+		
+		% Color rule: blue first, else orange if in neighbor cells, else black
+		\pgfmathsetmacro{\circlecolor}{ifthenelse(((\cx-\rx)^2 + (\cy-\ry)^2) < 1,
+			"blue",
+			ifthenelse(\inneigh==1, "orange", "black")
+			)}
+		
+		\filldraw[\circlecolor] (\rx,\ry) circle (0.1);
+	}
+	
+	\filldraw[red] (\cx, \cy) circle (0.1);
+	\draw[gray] (\cx, \cy) circle (1);
+	%\draw[decorate,decoration={brace,amplitude=10pt},xshift=-0pt,yshift=0pt]
+	\draw (\cx, \cy + 1) -> (\cx, \cy) node [black,midway,xshift=5pt] {$\hbar$};
+	\draw[decorate,decoration={brace,amplitude=10pt},xshift=0pt,yshift=0pt]
+	(3,0) -- (2,0) node [black,midway,yshift=-15pt] {cell size = $\hbar$};
+	
+\end{tikzpicture}
+
+\end{document}

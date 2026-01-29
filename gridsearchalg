@@ -1,0 +1,26 @@
+\begin{algorithm}
+	\caption{Uniform Grid Neighbors}\label{alg:uniformgrid}
+	\begin{algorithmic}
+		\Procedure{UniformGridNeighbors}{$particles$, $h$, $d$}
+			\State Initialize grid with cells of size $h$
+			\ForAll{$p \in$ particles}
+			\State Calculate grid cell index $i,j$ for $p$
+			\State Add index of $p$ to cell $(i,j)$ in grid
+			\EndFor
+			\State Initialize empty neighbor lists for all particles
+			\ForAll{$p \in$ particles}
+				\State Calculate grid cell index $i,j$ for $p$
+				\For{$k = i-1$ to $i+1$, $l = j-1$ to $j+1$}
+					\If{$k$ and $l$ are valid cell indices}
+					\ForAll{$q \in$ particles in cell $(k,l)$}
+						\If{$||p-q|| < d$}
+							\State Add $q$ to neighbor list of $p$
+						\EndIf
+					\EndFor
+					\EndIf
+				\EndFor
+			\EndFor
+			\State \textbf{return} neighbor lists for all particles
+		\EndProcedure
+	\end{algorithmic}
+\end{algorithm}

@@ -1,0 +1,27 @@
+\begin{algorithm}
+	\caption{A single simulation step.}
+	\label{alg:simstep}
+	%\hspace*{\algorithmicindent} \textbf{Input:} Vertices $\vec{p_1}, \vec{p_2}, \vec{p_3}$, ray origin and direction $\vec{o}, \vec{d}$. \\
+	%\hspace*{\algorithmicindent} \textbf{Output:} Whether the hit is valid as bool, a hit-time and barycentric coordinates.
+	\begin{algorithmic}
+		\Procedure{SimulationStep}{}
+		\ForAll{particle $i$}
+		\State Determine Neighbours($i$)
+		\EndFor
+		\ForAll{particle $i$}
+		\State Reconstruct density $\rho_i$ with \eqref{eqn:sph_density_reconstruction}
+		\State Calculate resulting pressure on $i$ $\pre_i$ with \eqref{eqn:state_equation_gas_law}
+		\EndFor
+		\ForAll{particle $i$}
+		\State Compute pressure acceleration $- \frac{1}{\rho}\nabla p$ with \eqref{eqn:sph_gradient_preserving}
+		\State Compute viscosity acceleration $ \nu \nabla^2 \vel$ with \eqref{eqn:viscosity_sph}
+		\State Sum accelerations to $\acc$
+		\EndFor
+		\ForAll{particle $i$}
+		\State Update particle position and velocity via numerical integration, e.g Euler-Chroma:
+		\State $\vel(t + h) = \vel(t) + h \acc $
+		\State $\pos(t + h) = \pos(t) + h \vel(t+h) $
+		\EndFor
+		\EndProcedure
+	\end{algorithmic}
+\end{algorithm}

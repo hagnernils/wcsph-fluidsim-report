@@ -1,0 +1,19 @@
+\begin{algorithm}
+	\caption{Brute-force neighborhood search.}
+	\label{alg:brute-neighbors}
+	\hspace*{\algorithmicindent} \textbf{Input:} Array of particle \textit{positions} as 2-d vectors, maximum neighbor distance $d$. \\
+	\hspace*{\algorithmicindent} \textbf{Output:} List of indices of particles closer than 
+	\begin{algorithmic}
+		\Procedure{Neighbors}{positions, $d$}
+		\State neighbors = $\{\}$
+		\ForAll{particle $i$}
+		\ForAll{particle $j$}
+		\If{$|$positions($i$) - positions($j$)$| < d$}
+		\State Append $j$ to neighbors($i$)
+		\EndIf
+		\EndFor
+		\EndFor
+		\State return neighbors
+		\EndProcedure
+	\end{algorithmic}
+\end{algorithm}

@@ -1,0 +1,58 @@
+\documentclass[tikz, border=5mm]{standalone}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18} % Use a recent compatibility level
+\usetikzlibrary{positioning} % Needed for 'below=of' syntax (though not used now)
+
+\begin{document}
+	
+	% --- Definitions ---
+	% Define fluid particle position (center)
+	\pgfmathsetmacro{\cx}{3.5}
+	\pgfmathsetmacro{\cyy}{2.8}
+	
+	% Helper macro for drawing one particle (gray base + green overlay with HARDCODED opacity)
+	% #1 = x-coord, #2 = y-coord, #3 = HARDCODED opacity (0 to 1)
+	\newcommand{\drawparticlemanual}[3]{%
+		% Draw gray base
+		\addplot [forget plot, fill=lightgray, draw=lightgray, mark=*, mark size=11pt, mark options={fill=lightgray, draw=none}] coordinates {(#1, #2)};
+		% Draw green overlay with the specified opacity #3
+		\addplot [forget plot, fill=green, draw=green, opacity=#3, mark=*, mark size=11pt, mark options={fill=green, draw=green, opacity=#3}] coordinates {(#1, #2)};
+		% Removed the \node label command
+	}
+	
+	\begin{tikzpicture}
+		\begin{axis}[
+			xmin=0, xmax=7,
+			ymin=0, ymax=4,
+			ticks=none,
+			axis equal image,
+			enlargelimits=true,
+			]
+			
+			% --- Manual Particle Drawing with Hardcoded Opacities ---
+			% --- Replace the third argument in \drawparticlemanual with your desired opacity ---
+			
+			% --- Row 1 (y=1) ---
+			\drawparticlemanual{1}{1}{0.0} % Example opacity
+			\drawparticlemanual{2}{1}{0.0}  % Example opacity
+			\drawparticlemanual{3}{1}{0.3027731820782761}  % Example opacity
+			\drawparticlemanual{4}{1}{0.3027731820782761}  % Example opacity
+			\drawparticlemanual{5}{1}{0.0}  % Example opacity
+			\drawparticlemanual{6}{1}{0.0} % Example opacity
+			
+			% --- Row 2 (y=2) ---
+			\drawparticlemanual{1}{2}{0.0}  % Example opacity
+			\drawparticlemanual{2}{2}{0.38021874999999994}  % Example opacity
+			\drawparticlemanual{3}{2}{0.7449647800705974}  % Example opacity
+			\drawparticlemanual{4}{2}{0.7449647800705974}  % Example opacity
+			\drawparticlemanual{5}{2}{0.38021874999999994}  % Example opacity
+			\drawparticlemanual{6}{2}{0.0}  % Example opacity
+			
+			
+			% --- Draw the central red fluid particle ---
+			\addplot [forget plot, fill=red, draw=red, mark=*, mark size=11pt, mark options={fill=red}] coordinates {(\cx, \cyy)};
+			
+		\end{axis}
+	\end{tikzpicture}
+	
+\end{document}
