@@ -61,9 +61,9 @@
 	%https://cg.informatik.uni-freiburg.de/publications/2023_CGF_monolithic_contact_friction.pdf
 	
 	\section{Motivation}
-	Simulating the physical behavior of fluids has a wide range of applications, be it in feature films or commercials, engineering or even rocket science. It can be a challenging process to solve the underlying equations that describe the acting forces and the movement of a fluid over time, and fluid simulation has been approached in many different ways. The SPH method, introduced in 1977 by Gingold and Monaghan to simulate star formation \autocite{gingold_smoothed_1977}, is nowadays used for many different applications, like fluid behavior in movies or commercials up to hypervelocity impacts with large deformations like the formation of the moon \autocite{benz_origin_1986}.
+	Simulating the physical behavior of fluids has a wide range of applications, be it in feature films or commercials, engineering or even rocket science. It can be a challenging process to solve the underlying equations that describe the acting forces and the movement of a fluid over time, and fluid simulation has been approached in many different ways. The SPH method, introduced in 1977 by Gingold and Monaghan to simulate star formation \autocite{gingold_smoothed_1977}, is nowadays used for many different applications, like fluid behavior in movies or commercials all the way to hypervelocity impacts with large deformations like the formation of the moon \autocite{benz_origin_1986}.
 	
-	This report documents an interactive and extensible research fluid solver based on a weakly compressible SPH formulation. We use it to simulate the movement of a fluid in a 2-dimensional space and its interaction with boundaries. In this report we first show the equations governing fluid flow, how the SPH method is used to discretize these, and give a brief overview of the main simulation loop in section \ref{sec:background}. In section \ref{sec:implementation} we show the data structures used for neighborhood search, how density and pressure are reconstructed using a state equation and how boundaries were approached. Lastly we assess correctness of the code and resulting simulations, focussing first on the kernel function, kernel gradient, and neighborhood search in \ref{sec:analysis}. There we also cover scenarios to analyze the behavior of stiffness constant and timestep size as well as error sources arising from the weakly compressible approach, boundary deficiencies.
+	This report documents an interactive and extensible research fluid solver based on a weakly compressible SPH formulation. We use it to simulate the movement of a fluid in a 2D space and its interaction with boundaries. In this report we first show the equations governing fluid flow, how the SPH method is used to discretize these, and give a brief overview of the main simulation loop in section \ref{sec:background}. In section \ref{sec:implementation} we show the data structures used for neighborhood search, how density and pressure are reconstructed using a state equation and how boundaries were approached. Lastly we assess correctness of the code and resulting simulations, focusing first on the kernel function, kernel gradient, and neighborhood search in section \ref{sec:analysis}. There we also cover scenarios to analyze the behavior of stiffness constant and timestep size as well as error sources arising from the weakly compressible approach and boundary deficiencies.
 	
 	
 	\section{Background}\label{sec:background}
@@ -76,9 +76,9 @@
 	\vel = \vel(\pos, t)
 	\]
 	which can vary on position $\pos$ and time $t$.
-	An fluid is \textit{incompressible} when it undergoes no volume change at constant mass. When looking at any point in the fluid we expect to not see new fluid (the point then being a source) or vanishing fluid (a sink). We can express this using the divergence, which gives us no sinks or sources when
+	A fluid is \textit{incompressible} when it undergoes no volume change at constant mass. When looking at any point in the fluid we expect to not see new fluid (the point then being a source) or vanishing fluid (a sink). We can express this using the divergence, which gives us no sinks or sources if
 	\[\vec{\nabla} \cdot \vel = 0 \]
-	which also leads fluids that adhere to this \textit{incompressibility condition} to be called \textit{divergence-free} and \textit{incompressible}.
+	which also leads fluids that adhere to this \textit{incompressibility condition} to be called \textit{divergence-free} and \textit{incompressible}. Therefore our approach, which will be shown in \todo{here} allow slight compressions of the fluid, is called \textit{weakly compressible}.
 	
 %	\subsection{Continuity equation and incompressibility}
 %	When we assume a fluid to be incompressible, we expect it to have constant mass, density and volume over the course of the whole simulation. For a surface $A$ orthogonal to a laminar flow (eg a pipe of constant diameter, without turbulences)
@@ -89,8 +89,8 @@
 	
 
 	\subsection{Navier-Stokes equation}
-	In the Lagrangian formulation, the coordinate system we use to describe the movement of a small fluid  particle is centered on the particle itself.
-	All acting forces on a small volume $d V$ with constant mass $m$ can be described with Newtons second equation of motion \autocite[p. 396]{tipler_tipler_2024}
+	In the Lagrangian formulation, the coordinate system we use to describe the movement of a small fluid particle is centered on the particle itself.
+	All acting forces on a small volume $d V$ with constant mass $m$ can be described with Newton's second equation of motion \autocite[p. 396]{tipler_tipler_2024}
 	\begin{equation}
 		d \F = d m \bold{a} = \rho \ d V \dv{\vel}{t}
 		\label{eqn:newton}
@@ -102,14 +102,14 @@
 	%in eulerian view.
 	
 	Using the Lagrangian view, the material derivative $\dv{\vel}{t}$ describes the acceleration of $dV$ when moving with the fluid.
-	Assuming that all acting forces on $dV$ are given with the sum of pressure acceleration, viscosity and external forces, the lagrangian form of the \textit{Navier Stokes equation} describes the velocity change over time:
+	Assuming that all acting forces on $dV$ are given by the sum of pressure acceleration, viscosity and external forces, the Lagrangian form of the \textit{Navier Stokes equation} describes the velocity change over time:
 	\begin{equation}
 		\dv{\vel}{t} = - \frac{1}{\rho}\nabla p  + \nu \nabla^2 \vel + \acc_\text{gravity}
 		\label{eqn:navier_stokes}
 	\end{equation}
 	
 	%see wikipedia Incompressible Navier–Stokes equations (convective form) 
-	where $\nu$ is the viscosity, $p$ the pressure and $\acc_\text{gravity}$ the gravity acceleration. The first part, the pressure term exerts an acceleration away from regions of high pressure (the direction opposite to the gradient). The second part, the viscosity term, models a diffusion of momentum, and dampens velocities. For a small region with laminar flow, this term vanishes, but when discretized, neighboring fluid parcels with opposite velocity directions will experience a dampening acceleration through this.
+	where $\nu$ is the viscosity, $p$ the pressure and $\acc_\text{gravity}$ the gravity acceleration. The first part, the pressure term exerts an acceleration away from regions of high pressure (the direction opposite to the gradient). The second part, the viscosity term, models a diffusion of momentum, and damps velocities. For a small region with laminar flow, this term vanishes, but when discretized, neighboring fluid parcels with opposite velocity directions will experience a dampening acceleration through this.
 	Thereby it introduces a form of energy dissipation which can be used for dampening the whole simulation through increasing the viscosity. To accurately see other effects, we therefore try to keep the viscosity $\nu$ small.
 	Any additional external forces can be incorporated together with the gravity term.
 	
@@ -117,7 +117,7 @@
 	
 	
 	
-	To simulate a fluid using \eqref{eqn:navier_stokes}, we need to need to re-construct the fluid properties at any point in the simulation domain. While we do this, we need to discretize the continuous fluid so it's behavior can be simulated with fixed memory and computational power. When we start with given initial values for position and velocity, this is an \textit{initial value problem}, and we can use numerical integration to approximate \eqref{eqn:newton} and \eqref{eqn:navier_stokes}. To discretize the fluid we use \textit{smoothed particle hydrodynamics}.
+	To simulate a fluid using \eqref{eqn:navier_stokes}, we need to re-construct the fluid properties at any point in the simulation domain. While we do this, we need to discretize the continuous fluid so it's behavior can be simulated with fixed memory and computational power. When we start with given initial values for position and velocity, this is an \textit{initial value problem}, and we can use numerical integration to approximate \eqref{eqn:newton} and \eqref{eqn:navier_stokes}. To discretize the fluid we use \textit{smoothed particle hydrodynamics}.
 	
 	%The two prevalent descriptions of fluid behavior are the \textit{eulerian} view, where a continuous field is discretized at fixed spatial locations, and the \textit{lagrangian} view, where the fluid is discretized into small elements which move freely.
 	
@@ -127,12 +127,12 @@
 	
 	SPH is used to approximate continuous quantities of the fluid, such as density and pressure. Differential operators like the gradient or divergence in \eqref{eqn:navier_stokes} can then be used to (re)construct properties like velocity or acceleration.	
 
-	This begins with writing a quantity $A$ as a convolution using the \textit{dirac delta} $\delta$ as
+	We begin by expressing a quantity $A$ as a convolution using the \textit{dirac delta} $\delta$ as
 	\begin{equation}
         A(\pos) = (A * \delta)(\pos) = \int_{\mathbb{R}^2} A(\pos') \delta(\pos - \pos') \dd \pos'
         \label{eqn:dirac}
 	\end{equation}
-	for the 2-d case. The SPH discretization replaces the convolution $*$ with the dirac delta with a non-infinitesimal \textit{kernel} $\W$, also called \textit{integral interpolant}  \autocite{monaghan_smoothed_1992}, which is discretized, as shown in \autocite{koschier_survey_2022}, into
+	for the 2D case. The SPH discretization replaces the convolution $*$ with the dirac delta with a non-infinitesimal \textit{kernel} $\W$, also called \textit{integral interpolant}  \autocite{monaghan_smoothed_1992}, which is discretized, as shown in \autocite{koschier_survey_2022}, into
 	\begin{equation}
         A(\pos) = (A * \delta)(\pos) \approx  (A * \W)(\pos) = \sum_{j \in \mathcal{F}} A_j \W(\pos_i - \pos_j, h) \frac{m_j}{\rho_j}
         \label{eqn:dirac_conv_approximation}
@@ -143,7 +143,7 @@
 	\W(\pos, h) = \frac{1}{h \sqrt{\pi}} e^{-(\pos^2 / h^2)}
 	\]
 	with a non-compact support, so computing \eqref{eqn:dirac_conv_approximation} always loops over all particles.\\
-	Another option used in this work is a kernel based on polynomial splines \autocite{monaghan_smoothed_2005} \autocite[p. 3]{koschier_smoothed_2019} like a cubic spline of the form
+	Another option used in this work is a kernel based on polynomial splines \autocite{monaghan_smoothed_2005} \autocite[p. 3]{koschier_smoothed_2019} such as a cubic spline of the form
 	\begin{equation}
         \W(q) = \sigma
         \begin{cases}
@@ -153,7 +153,7 @@
        \end{cases}
 		\label{eqn:cubic_spline}
 	\end{equation}
-	where $\sigma$ is a normalization factor of $\sigma=\frac{15}{h^2 14\pi}$ for the 2-d case, $q=\norm{\pos_i - \pos_j}/h$. The smoothing length $h$ usually defines the kernel support radius $\hbar$ and thus the number of samples $j$ it takes into account. For the kernel used in \autocite{koschier_smoothed_2019} the smoothing length is equal to the support radius, for \eqref{eqn:cubic_spline}, the variant we use, the support radius is $2 h$. This kernel support can also become a dynamic parameter dependent on e.g mass, density or gravitational potential \autocite{monaghan_smoothed_2005}, allowing for locally different resolutions and thus saving computation time on decrease and increasing quality of the simulation when increased. For simplicity we fix the smoothing length here to be equal to the particle size, so that the kernel defined in \eqref{eqn:cubic_spline} has a support radius of 2 particle diameters.
+	where $\sigma$ is a normalization factor of $\sigma=\frac{15}{h^2 14\pi}$ for the 2D case, $q=\norm{\pos_i - \pos_j}/h$. The smoothing length $h$ usually defines the kernel support radius $\hbar$ and thus the number of samples $j$ it takes into account. For the kernel used in \autocite{koschier_smoothed_2019} the smoothing length is equal to the support radius, for \eqref{eqn:cubic_spline}, the variant we use, the support radius is $2 h$. This kernel support can also become a dynamic parameter dependent on e.g. mass, density or gravitational potential \autocite{monaghan_smoothed_2005}, allowing for locally different resolutions and thus saving computation time on decrease and increasing quality of the simulation when increased. For simplicity, we fix the smoothing length here to be equal to the particle size, so that the kernel defined in \eqref{eqn:cubic_spline} has a support radius of two particle diameters.
 	%2 \text{particle size}.
 	
 	
@@ -196,12 +196,12 @@
 	\end{equation}
 	
 	\subsubsection{Viscosity formulation}
-	The viscosity term is reconstructed with a robust version for divergence free vector fields \autocite[p. 740]{koschier_survey_2022} (as is the assumption for $\vel$ here), which also avoids a second derivative of the kernel function:
+	The viscosity term is reconstructed with a robust version for divergence free vector fields \autocite[p. 740]{koschier_survey_2022}, which also avoids a second derivative of the kernel function. We approximate the second term in \eqref{eqn:navier_stokes} with
 	\begin{equation}
 		\nu \nabla^2 \vel = \nu \nabla \cdot \nabla \vel \approx 2 \nu \sum_j \frac{m_j}{\rho_j} \frac{\vel_{ij} \cdot \pos_{ij}}{\pos_{ij} \cdot \pos_{ij} + 0.01 h^2} \nabla \W_{ij} \ ,
 		\label{eqn:viscosity_sph}
 	\end{equation}
-	giving an acceleration along the line between $i$ and $j$s positions, with an extra term in the denominator to avoid division by 0 when $i = j$.
+	where the velocity difference $\vel_{ij} = \vel_i - \vel_j$ is projected on the normalized position difference $\pos{ij} = \pos_i - \pos_j$. This results in an acceleration along the line between particles $i$ and $j$s positions. An extra term in the denominator avoids division by 0 when $i = j$.
 	
 	\subsection{Pseudo algorithm of a SPH fluid solver}
 	The Algorithm \ref{alg:simstep} shows the basic simulation loop of the fluid solver.
@@ -214,18 +214,18 @@
 	The program that implements Algorithm \ref{alg:simstep} also computes timestep checks, statistics for a selected particle, checks for violations of boundaries and stability. The usually most runtime-demanding task is computing a data structure to iterate over neighbors of a given particle.
 	
 	\subsection{Neighbor search}
-	The goal of neighbor search is to provide a data structure that allows us to associate any given particle with its neighboring particles closer than a search radius $r$, similar to adjacency lists for graphs.
+	The goal of neighbor search is to provide a data structure that allows us to associate any given particle with its neighboring particles that are closer than a search radius $r$, similar to adjacency lists for graphs.
 	
-	A trivial way to find these neighbors is to loop over all particles and save those with a distance $d \leq h$, leading to $\mathcal{O}(N^2)$ operations for $N$ particles. This can be improved by using a regular grid like the one shown in \figref{fig:gridsearch}. All particles are binned to uniform grid cells and only the ones in cells close to a considered particle (colored orange in \figref{fig:gridsearch}) are checked. Using quadratic cells with the kernel support $h$ as side length, only the directly diagonal and adjacent cells have to be checked for particles in a given center cell.
+	A trivial way to find these neighbors is to loop over all particles and save those with a distance $d \leq h$, leading to $\mathcal{O}(N^2)$ operations for $N$ particles. This can be improved by using a regular grid like the one shown in \figref{fig:gridsearch}. All particles are binned to uniform grid cells and only the ones in cells close to a considered particle (colored orange in \figref{fig:gridsearch}) are checked. Using quadratic cells with the kernel support radius $\hbar$ as side length, only the directly diagonal and adjacent cells have to be checked for particles in a given center cell.
 	Assuming $k$ particles per cell, for each particle we check 9 neighboring cells with $k$ particles each. This improves the runtime to $\mathcal{O}(N (1 +  9 k))$ but adds a linear construction time for the grid.
 	
-	Algorithm \ref{alg:uniformgrid} details the construction of such a grid to compute neighbor lists. The initialization and deletion after each timestep adds a measurable overhead for storage (de)allocation, as it is implemented as a 2-dimensional dynamic array because we do not know how many particles might be in a cell.
-	For stability we alsos add a small epsilon value to the distance condition.
+	Algorithm \ref{alg:uniformgrid} details the construction of such a grid to compute neighbor lists. The initialization and deletion after each timestep adds a measurable overhead for storage (de)allocation, as it is implemented as a two-dimensional dynamic array because we do not know how many particles might be in a cell.
+	For stability we also add a small epsilon value to the distance condition.
 	
 	\begin{figure}
 		\centering
 		\includegraphics[width=0.6\linewidth]{gridsearch}
-		\caption{\textbf{Neighbor search on a grid.} For a kernel support radius of $\hbar$ and a cell size bigger than $\hbar$, only the cell itself and the adjacent 8 others cells have to be checked for the 2D case. This is shown for an example particle in red, where all neighbors are colored blue and any visited, but discarded particles are colored orange. Figure based on \autocite{koschier_smoothed_2019}.}
+		\caption{\textbf{Neighbor search on a grid.} For a kernel support radius of $\hbar$ and a cell size bigger than $\hbar$, only the cell itself and the adjacent eight others cells have to be checked for the 2D case. This is shown for an example particle in red, where all neighbors are colored blue and any visited, but discarded particles are colored orange. Figure based on \autocite{koschier_smoothed_2019}.}
 		\label{fig:gridsearch}
 	\end{figure}
 	
@@ -241,13 +241,13 @@
 		\label{eqn:state_equation_gas_law}
 	\end{equation}
 	controlled by a stiffness constant $k$. This is also referred to as \textit{compressible SPH}, and although we stated the governing equations for incompressible fluids, this approach can give us approximate behavior \autocite[p. 13]{dutra_fraga_filho_smoothed_2019}.
-	% In fluid dynamics, the compressible fluid can be approximated to an incompressible fluid by means of quasi-compressible fluid modelling.
+	% In fluid dynamics, the compressible fluid can be approximated to an incompressible fluid by means of quasi-compressible fluid modeling.
 	The pressure is clamped to be positive so that no negative pressures occur on boundaries with insufficient neighbors and a density lower than the rest density. The measured density $\rho_\text{measured}$ refers to the one computed by \eqref{eqn:sph_density_reconstruction}, while $\rho_0$ is the rest density. Other approaches include a modified Tait equation \autocite{monaghan_smoothed_1992}
 	\begin{equation}
 		\pre = B \left(\left(\frac{\pre_\text{measured}}{\pre_0}\right)^\gamma - 1 \right)
 		\label{eqn:tait_state_equation}
 	\end{equation}
-	with a $\gamma$ of usually 7 and a parameter $B$ scaling the effect \autocite{becker_weakly_2007}, dependend on the simulation parameters like the assumed speed of sound in the medium. This leads to what is usually called \textit{weakly compressible SPH}.
+	with a $\gamma$ of usually 7 and a parameter $B$ scaling the effect \autocite{becker_weakly_2007}, dependent on the simulation parameters like the assumed speed of sound in the medium. This leads to what is usually called \textit{weakly compressible SPH}.
 	
 	It is important to note that both equations model a \textit{dynamic pressure}, the difference between local and background pressure. When looking for a physical meaningful value, we have to add atmospheric pressure to the equations value.
 	
@@ -261,7 +261,7 @@
 	\begin{figure}[H]
 	\centering
 	\includegraphics[width=0.6\linewidth]{boundaryParticlesManual}
-	\caption{Boundary particles in gray and a single fluid particle in red. The green overlay indicates the cubic-spline kernel values with regards to the fluid particle (\eqref{eqn:cubic_spline}). We can see that with a smoothing length of two a boundary of two rows is enough for a full neighborhood.}
+	\caption{Boundary particles in gray and a single fluid particle in red. The green overlay indicates the cubic-spline kernel values with regards to the fluid particle (\eqref{eqn:cubic_spline}). With a smoothing length of two a boundary of two rows is enough for a full neighborhood.}
 	\label{fig:boundary_forces}
 	\end{figure}
 	
@@ -280,15 +280,15 @@
 	
 	
 	\subsection{Timestep conditions}\label{timestep_subsection}
-	The timestep is on of the critical components for performance, we want to maximize it while still having a stable simulation. If it is too large, the numerical integration might become unstable, contacts with other particles could be missed, or particles swapped. The latter cases might happen if a particle can travel more than it's own length in a single timestep. To avoid this, we can use the \textit{Courant-Friedrichs-Lewy} (CFL) condition \autocite[p. 741]{koschier_survey_2022} which limits the movement of any particle by a factor of the maximum velocity in the whole simulation:
+	The timestep is one of the critical components for performance, we want to maximize it while still having a stable simulation. If it is too large, the numerical integration might become unstable, contacts with other particles could be missed, or particles swapped. The latter cases might happen if a particle can travel more than its own length in a single timestep. To avoid this, we can use the \textit{Courant-Friedrichs-Lewy} (CFL) condition \autocite[p. 741]{koschier_survey_2022} which limits the movement of any particle by a factor of the maximum velocity in the whole simulation:
 	\begin{equation}
 		\Delta t \leq \lambda \frac{\psize}{\norm{\vel_\text{max}}}
 		\label{eqn:CFL}
 	\end{equation}
-	where $\psize$ is the particle size and $\vel_\text{max}$ the maximum velocity of any particle. The scaling parameter $\lambda < 1$, also called \textit{courant number} is set empirically, to a value of e.g. $\lambda = 0.4$ \autocite[p. 741]{koschier_survey_2022}. In this work we limit it a conservative value of $0.25$. Other limits on the timestep can also be imposed, for example based on speed of sound.
+	where $\psize$ is the particle size and $\vel_\text{max}$ the maximum velocity of any particle. The scaling parameter $\lambda < 1$, also called \textit{courant number} is set empirically, to a value of e.g. $\lambda = 0.4$ \autocite[p. 741]{koschier_survey_2022}. In this work we limit it to a conservative value of $0.25$. Other limits on the timestep can also be imposed, for example based on speed of sound.
 	
 	\section{Analysis}\label{sec:analysis}
-	We conduct several experiments to analyze different features of the simulation program. Starting with the neighbor search and kernel implementation in section \ref{sec:neigbor_kernel_tests} we use unit tests to compare the uniform grid with the exhaustive $\mathcal{O}(n^2)$ search, check the density reconstruction on a perfect grid (for the kernel), verify the kernel gradient for a perfectly spaced grid, known values and conceptually, for disorganized state.
+	We conduct several experiments to analyze the correctness, stability and parameter sensitivity of different features of the simulation program. Starting with the neighbor search and kernel implementation in section \ref{sec:neigbor_kernel_tests} we use unit tests to compare the uniform grid with the exhaustive $\mathcal{O}(n^2)$ search, check the density reconstruction on a perfect grid (for the kernel), verify the kernel gradient for a perfectly spaced grid, known values and conceptually, for disorganized state.
 
 	
 	The influence of the stiffness constant on the force computation and boundary handling is shown in detail in section \ref{sec:single_particle}. The interdependence of viscosity $\nu$, stiffness constant and timestep size is illustrated in sections \ref{sec:density_deviation} and \ref{sec:timestep_maximization}. The first shows how different stiffness values influence density error. The latter explains how the timestep is maximized with fixed stiffness and viscosity while ensuring stability criterions.
@@ -300,7 +300,7 @@
 %	\end{enumerate}
 
 	
-	We consider a simulation stable if it shows no visible signs of oscillation at rest, achieved by enforcing a density error below $0.5\%$, no particles clip through boundaries and it does not fail even over a large simulation time (thousand of seconds, millions of timesteps) \footnote{Out of shortage of computational power we only test this in one case.}
+	We consider a simulation stable if it shows no visible signs of oscillation at rest, achieved by enforcing a density error below $0.5\%$, no particles clip through boundaries and it does not fail even over a large simulation time.
 		% energy is roughly conserved, by tracking the total squared velocityanother energy missing?, TODO: drift of total energy (kinetic + potential)
 
 
@@ -315,10 +315,10 @@
         \item and lastly have a compact support $\W(\pos) = 0$ for $|\pos| \geq \hbar$.
     \end{itemize}
 	where the last condition is not strictly necessary, but computationally more efficient.\\ \\
-    For the different implemented kernel functions, these conditions are unit tested in \texttt{/tests/Test\_Kernels.cpp} for picked values (at the cutoff radius, middle, diagonals and others) as well as random generated input of $\pos$. An additional test for normalization is done using \eqref{eqn:general_sph_quantity}. We can see that for a perfect sampling, $	\sum_{j \in \mathcal{F}} \W(\boldsymbol{0} - j) = \frac{1}{V}$ where V is the expected volume of a single sample (the particle).
+    For the different implemented kernel functions, these conditions are unit tested in \texttt{/tests/Test\_Kernels.cpp} for picked values (at the cutoff radius, middle, diagonals and others) as well as randomly generated input of $\pos$. An additional test for normalization is done using \eqref{eqn:general_sph_quantity}. For a perfect sampling, $	\sum_{j \in \mathcal{F}} \W(\boldsymbol{0} - j) = \frac{1}{V}$ where V is the expected volume of a single sample (the particle).
 
 
-    Additionally, the program implements tools to view the kernel values and the kernel gradient of neighbors with regards to a selected particle, used to visually control and understand the neighbor search and kernel (gradient) contributions of of a selected particles' neighbors. We can also view a paricles neighbors (shown in \figref{fig:tool_neighbors}) as well as pressure, velocity, acceleration of both a selected particle in text as well ass color option of all particles, seen in \figref{fig:color_options}.
+    Additionally, the program implements tools to view the kernel values and the kernel gradient of neighbors with regards to a selected particle, used to visually control and understand the neighbor search and kernel (gradient) contributions of the neighbors. For the white fluid particle in \figref{fig:tool_weight}, \figref{fig:tool_neighbors} shows the neighbors in green. The change in the neighbor set can thus be understood in real time, which we used to verify different cutoff radii for the neighbor search. The pressure, velocity, acceleration can be visualized for both a selected particle (in text) as well as through a color option for all particles. This can be seen in \figref{fig:color_options}. For \figref{fig:density} yellow indicates a lower and cyan a higher density than the rest density.
     
     \begin{figure}
     	\begin{subfigure}[t]{0.3\linewidth}
@@ -339,7 +339,7 @@
     	\caption{Hexagonal shape in a resting fluid.}
     	\label{fig:kernelvaluesunordered}
     	\end{subfigure}
-    	\caption{ \textbf{Kernel contributions in grayscale to a particle with different neighbor sets.} The values are divided by the value $\W(0)$ of the white center particle for clarity. Fluid particles not in the neighbor set are colored red. Note that on a perfect grid in \figref{fig:kernelvaluesgrid} the only contributing particles are the ones directly adjacent, and the neighbor set is limited to only 9 particles including the centered itself. On more disordered regions as seen in \figref{fig:kernelvaluesordered} the neighbor set may include more particles outside the support of the kernel. In \figref{fig:kernelvaluesunordered} a hexagonal shape shows how a maximum of particles can contribute in a fluid at rest.}
+    	\caption{ \textbf{Kernel contributions in gray-scale to a particle with different neighbor sets.} The values are divided by the value $\W(0)$ of the white center particle for clarity. Fluid particles not in the neighbor set are colored red. Note that on a perfect grid in \figref{fig:kernelvaluesgrid} the only contributing particles are the ones directly adjacent, and the neighbor set is limited to only 9 particles including the centered itself. On more disordered regions as seen in \figref{fig:kernelvaluesordered} the neighbor set may include more particles outside the support of the kernel. In \figref{fig:kernelvaluesunordered} a hexagonal shape shows how a maximum of particles can contribute in a fluid at rest.}
     	\label{fig:kernelvalues}
     \end{figure}
     
@@ -353,7 +353,7 @@
     	\begin{subfigure}[t]{0.5\linewidth}
     		\centering
     		\includegraphics[width=\textwidth]{figures/tools/neighbors}
-    		\caption{Neighbors of the same particle a few seconds later.}
+    		\caption{Neighbors of the same particle in green, a few seconds later.}
     		\label{fig:tool_neighbors}
     	\end{subfigure}
     	\caption{\textbf{Different tools for visual inspection of a single particle.} A particle can be selected by clicking in the interactive mode or in the code, which is used to measure the forces in \ref{sec:single_particle}.}
@@ -375,10 +375,10 @@
    	   	\begin{subfigure}[t]{0.32\linewidth}
     		\centering
     		\includegraphics[width=\textwidth]{figures/dambreak/density_deviation}
-    		\caption{Colored by the deviation from the rest density, where yellow indicates a lower, cyan a higher density than the rest density.}
+    		\caption{Colored by deviation from the rest density.}
     		\label{fig:density}
     	\end{subfigure}
-    	\caption{\textbf{Options for interactive particle coloring for a density measurement scenario.} For easier visual clarity, we scale all colors so that the maximum value gets colored with the highest intensity. For density deviation this is done for both colors, so that maximum and minimum density get assigned the highest intesity cyan and yellow. Not shown is acceleration.}
+    	\caption{\textbf{Options for interactive particle coloring for a density measurement scenario.} For easier visual clarity, we scale all colors so that the maximum value gets colored with the highest intensity. For density deviation this is done for both colors, so that maximum and minimum density get assigned the highest intensity cyan and yellow. Not shown is acceleration.}
     	\label{fig:color_options}
     \end{figure}
     
@@ -408,7 +408,7 @@
 	As a simple experiment to test boundaries we let a single particle fall on a horizontal boundary consisting of two rows of particles, shown in \figref{fig:singleParticleScreenshot}. We expect it to bounce a few times and then come to rest. Resting here means that the forces exerted by the boundary on the particle should equal the negative gravity force and form an equilibrium.
 
 	We can then tweak the stiffness constant to achieve a pressure acceleration where even a fast moving particle can be stopped by the boundary.
-	A closer view of the acting forces during the collision is shown in \figref{fig:singleParticleForces}. At the start in free fall the fluid particle has no neighboring particles and is not subject to any pressure. When coming closer than the kernel support $\hbar=0.7$, a pressure builds up. This results in a spike of pressure acceleration, velocity and position, decelerating and then repelling the particle above the boundary. It bounces for a few times with decreasing y-magnitude and finally comes to rest after steps. At rest the gravity acceleration is canceled by the other accelerations, which still let the particle oscillate slightly. The stiffness constant used here is $10^6$.
+	A closer view of the acting forces during the collision is shown in \figref{fig:singleParticleForces}. At the start in free fall the fluid particle has no neighboring particles and is not subject to any pressure. When coming closer than the kernel support $\hbar=0.7$, a pressure builds up. This results in a spike of pressure acceleration, velocity and position, decelerating and then repelling the particle above the boundary. It bounces for a few times with decreasing y-magnitude and finally comes to rest after around 200 steps. At rest the gravity acceleration is canceled by the other accelerations, which still let the particle oscillate slightly. The stiffness constant used here is $10^6$.
 	
 	\begin{figure}
 	\begin{subfigure}[t]{0.49\linewidth}
@@ -429,18 +429,18 @@
 	\begin{figure}
 		\centering
 		\includegraphics[width=1\linewidth]{figures/SingleParticle1k}
-		\caption{\textbf{Vertical position, accelerations, velocity and pressure over time of a particle falling on a boundary and coming to rest.} We can see the free fall without acting forces, the initial spike and oscillating behavior after it comes to rest.}
+		\caption{\textbf{Vertical position, accelerations, velocity and pressure over time of a particle falling on a boundary and coming to rest.} After the free fall without acting forces, we can observe an initial spike in the accelerations as well as oscillating behavior after it comes to rest.}
 		\label{fig:singleParticleForces}
 	\end{figure}
 	
 	\begin{figure}[H]
 		\centering
 		\includegraphics[width=1\linewidth]{figures/singleParticleComparison}
-		\caption{\textbf{Height above the boundary for a single particle with different stiffness constants over time.} We can see that higher constants lead the particle to penetrate less deep.}
+		\caption{\textbf{Height above the boundary for a single particle with different stiffness constants over time.} A higher value of the constant lead the particle to penetrate less deep.}
 		\label{fig:stiffnessYheight}
 	\end{figure}
 
-	We can see that different stiffness values result in the particle being repelled earlier from the boundary and not penetrating it that deep in \figref{fig:stiffnessYheight}. Using a very low stiffness like $k=1000$ leads to insufficient forces to stop the falling particle and it penetrating the boundary.
+	We can note that different stiffness values result in the particle being repelled earlier from the boundary and not penetrating it that deep in \figref{fig:stiffnessYheight}. Using a very low stiffness like $k=1000$ leads to insufficient forces to stop the falling particle and it penetrating the boundary.
 	
 	Next to the pressure force which is dependent on the distances and masses of the particles, the viscosity acceleration is dependent on the velocity. As the boundary particles have a velocity of zero, the viscosity acceleration of the fluid particle shown in \figref{fig:singleParticleForces} first results in a repelling force on the particle, but also keeps it from bouncing back up too high. A lower viscosity would then result in a higher y position after the first contact with the boundary, at around 130 steps in \figref{fig:stiffnessYheight}.
 	
@@ -449,7 +449,7 @@
 	\subsection{Density deviation and the stiffness constant}\label{sec:density_deviation}
 	The pressure forces acting on the fluid particles at rest oscillate around the negative gravity acceleration, as can be seen in \figref{fig:singleParticleForces} after around 200 steps. They give rise to a small density fluctuation of the fluid, which centers closely around the rest density. The effect can  also be seen in the height of a particle in \figref{fig:stiffnessYheight} after around 250 steps.
 		
-	In \figref{fig:DensityErrorOverTime} we can see the average density at rest is slightly higher than the goal / set rest density, meaning the fluid is slightly compressed. Because we are simulating incompressible fluids, it is desired to minimize this, targeting a relative density error of usually 1-0.5 \% \autocite{koschier_survey_2022}. Instead of a the state equation like \eqref{eqn:state_equation_gas_law} or \eqref{eqn:tait_state_equation} that only compute the density locally, a global pressure solver based on a pressure poisson equation can lead to a more controlled density error \autocite[p. 742]{koschier_survey_2022}.
+	In \figref{fig:DensityErrorOverTime} we can observe the average density at rest is slightly higher than the goal / set rest density, meaning the fluid is slightly compressed. Because we are simulating incompressible fluids, it is desired to minimize this, targeting a relative density error of usually 1-0.5 \% \autocite{koschier_survey_2022}. Instead of a the state equation like \eqref{eqn:state_equation_gas_law} or \eqref{eqn:tait_state_equation} that only compute the density locally, a global pressure solver based on a pressure poisson equation can lead to a more controlled density error \autocite[p. 742]{koschier_survey_2022}.
 	
 
 	
@@ -479,28 +479,28 @@
 	It also critically affects performance: if it is too small, the simulation needs too much computation time to simulate a fluid for a given time length. If it is too large, the quality can degrade or the simulation can break down, for example when particles penetrate boundaries or the fluid mass seems to explode. We aim to keep the timestep close to the limit set by \eqref{eqn:CFL} as a larger timestep results in a significant decrease in wall-clock time.
 	 
 	
-	As a higher stiffness increases the magnitude of the pressure acceleration $- \frac{1}{\rho} \nabla \pre$ through \eqref{eqn:state_equation_gas_law} and also the frequency of density oscillations (as can be seen in \figref{fig:DensityErrorOverTime}), other quantities like density, velocity and acceleration of particles are also affected by the constant. Therefore we have to decrease the timestep for a stable simulation for an increasing $k$ or $\acc$. For this we use a simple empirical approach that relates timestep as $\Delta t \sim \sqrt{\frac{\text{particle size}}{\text{maximum accleration}}}$. This allows the program to run thousands of particles interactively.
+	As a higher stiffness increases the magnitude of the pressure acceleration $- \frac{1}{\rho} \nabla \pre$ through \eqref{eqn:state_equation_gas_law} and also the frequency of density oscillations (as can be seen in \figref{fig:DensityErrorOverTime}), other quantities like density, velocity and acceleration of particles are also affected by the constant. Therefore we have to decrease the timestep for a stable simulation for an increasing $k$ or $\acc$. For this we use a simple empirical approach that relates timestep as $\Delta t \sim \sqrt{\frac{\text{particle size}}{\text{maximum acceleration}}}$. This allows the program to run thousands of particles interactively.
 	
 	\subsection{Error sources and stability}
-	Using the results of the last sections, we can see that some problems of instability arise through the use of a local state equation and the usage of \eqref{eqn:sph_density_reconstruction} to compute density. We clamp the deviation to be positive in the pressure reconstruction in \eqref{eqn:state_equation_gas_law} which avoids unphysical behavior \autocite[p. 11]{koschier_smoothed_2019}.
+	Using the results of the last sections, we can conclude that some problems of instability arise through the use of a local state equation and the usage of \eqref{eqn:sph_density_reconstruction} to compute density. We clamp the deviation to be positive in the pressure reconstruction in \eqref{eqn:state_equation_gas_law} which avoids unphysical behavior \autocite[p. 11]{koschier_smoothed_2019}.
 	
 	\begin{figure}[H]
 	\includegraphics[width=\linewidth]{figures/surface_density}
-	\caption{\textbf{Density at the fluid surface.} Yellow indicates a density above rest density of 1000, a blue color a lower one. The boundary particles on the left have exactly density equal to the rest density, and therefore are colored black. At the fluid surface however, the incomplete sampling leads to underestimating the density of particles, which then are colored blue.}
+	\caption{\textbf{Density deficiency at the fluid surface.} Yellow indicates a density above the rest density of 1000, while blue indicates a lower one. The boundary particles on the left have a density exactly equal to the rest density, and therefore are colored black. At the fluid surface however, the incomplete sampling leads to underestimating the density of particles, which then are colored blue.}
 	\label{fig:freeSurfaceDensity}
 	\end{figure}
 	
-	In \figref{fig:freeSurfaceDensity} we can see the effect of underestimating the density at the fluid surface. Because the fluid particles at the surface do not have a complete neighborhood, their density is underestimated, which can lead to problems with pressure and the resulting forces and violate energy conservation.
+	In \figref{fig:freeSurfaceDensity} we can observe the effect of underestimating the density at the fluid surface. Because the fluid particles at the surface do not have a complete neighborhood, their density is underestimated, which can lead to problems with pressure and the resulting forces and violate energy conservation.
 	
 	This surface deficiency can be also seen in \figref{fig:DensityErrorOverTime} where the fluid density is underestimated in the beginning steps. This arises because in that scenario, the fluid mass starts as a single block slightly above the boundary, leading to the surface deficiency arising all around the fluid and thereby underestimating the density.
-	The error introduced by the surface deficiency could be remediated by using ghost particles at the surface. Another approach would be using a global pressure solver, like with Implicit incompressible SPH (IISPH) \autocite{koschier_survey_2022}.
+	The error introduced by the surface deficiency could be remedied by using ghost particles at the surface. Another approach would be using a global pressure solver, like with Implicit incompressible SPH (IISPH) \autocite{koschier_survey_2022}.
 	
-	Another error not shown but which often arised during initial testing was at the boundaries. The static boundary particles reflect any pressure, which can result in huge pressure spikes under e.g. a collapsing dam scenario. Under a small stiffness constant, they are prone to being penetrated when scenarios with more fluid mass are simulated. This took some time to mitigate by exploring valid ranges of the stiffness constant, which we needed to scale to counter increased dynamic pressure at the boundaries.
+	Another error not shown but which often arose during initial testing was at the boundaries. The static boundary particles reflect any pressure, which can result in huge pressure spikes under e.g. a collapsing dam scenario. Under a small stiffness constant, they are prone to being penetrated when scenarios with more fluid mass are simulated. This was mitigated by exploring valid ranges of the stiffness constant, which we needed to scale to counter increased dynamic pressure at the boundaries.
 
 	
 	\section{Summary}
 	
-	This report documented the implementation and analysis of a 2D-SPH simulation code. To calculate local pressure we use a state equation, neighbor search is conducted using uniform grids. We showed different approaches for neighbor search, kernel and kernel gradient implementations as well as their valdiation through unit-tests in sections \ref{sec:implementation} and \ref{sec:analysis}. Different experiments explored the role of the stiffness constant in the pressure equation, viscosity, and timestep limitations and behavior at boundaries. The resulting program, while not the most compute-efficient, allows interactive simulation with user-defined values to explore different scenarios and the interdependent behavior of the stiffness constant, rest density, viscosity and timestep size.
+	This report documented the implementation and analysis of a 2D-SPH simulation code. To calculate local pressure we use a state equation, neighbor search is conducted using uniform grids. We showed different approaches for neighbor search, kernel and kernel gradient implementations as well as their validation through unit-tests in sections \ref{sec:implementation} and \ref{sec:analysis}. Different experiments explored the role of the stiffness constant in the pressure equation, viscosity, and timestep limitations and behavior at boundaries. The resulting program, while not the most compute-efficient, allows interactive simulation with user-defined values to explore different scenarios and the interdependent behavior of the stiffness constant, rest density, viscosity and timestep size.
 	
 
 	\printbibliography
