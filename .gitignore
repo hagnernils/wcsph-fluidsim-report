@@ -23,3 +23,9 @@ _auto/
 latexmk/
 build/
 out/
+
+*.dvi
+*.txt
+*.gnuplot
+*.pdf
+*.svg

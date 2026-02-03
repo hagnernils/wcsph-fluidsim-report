@@ -37,11 +37,11 @@
 %\renewcommand{\listfigurename}{Liste der Abbildungen}
 %\renewcommand{\figurename}{Abb. }
 %\renewcommand{\refname}{Referenzen}
-\newcommand{\vel}{\bold{v}}
-\newcommand{\pos}{\bold{x}}
-\newcommand{\acc}{\bold{a}}
+\newcommand{\vel}{\mathbf{v}}
+\newcommand{\pos}{\mathbf{x}}
+\newcommand{\acc}{\mathbf{a}}
 \newcommand{\pre}{p}
-\newcommand{\F}{\bold{F}}
+\newcommand{\F}{\mathbf{F}}
 \newcommand{\W}{W}
 \pretocmd{\eqref}{eq.~}{}{}
 \newcommand{\figref}{Figure~\ref}
@@ -78,7 +78,7 @@
 	which can vary on position $\pos$ and time $t$.
 	A fluid is \textit{incompressible} when it undergoes no volume change at constant mass. When looking at any point in the fluid we expect to not see new fluid (the point then being a source) or vanishing fluid (a sink). We can express this using the divergence, which gives us no sinks or sources if
 	\[\vec{\nabla} \cdot \vel = 0 \]
-	which also leads fluids that adhere to this \textit{incompressibility condition} to be called \textit{divergence-free} and \textit{incompressible}. Therefore our approach, which will be shown in \todo{here} allow slight compressions of the fluid, is called \textit{weakly compressible}.
+	which also leads fluids that adhere to this \textit{incompressibility condition} to be called \textit{divergence-free} and \textit{incompressible}. Therefore the approach presented ins this report, which will allow slight compressions of the fluid, is called \textit{weakly compressible}.
 	
 %	\subsection{Continuity equation and incompressibility}
 %	When we assume a fluid to be incompressible, we expect it to have constant mass, density and volume over the course of the whole simulation. For a surface $A$ orthogonal to a laminar flow (eg a pipe of constant diameter, without turbulences)
@@ -408,7 +408,7 @@
 	As a simple experiment to test boundaries we let a single particle fall on a horizontal boundary consisting of two rows of particles, shown in \figref{fig:singleParticleScreenshot}. We expect it to bounce a few times and then come to rest. Resting here means that the forces exerted by the boundary on the particle should equal the negative gravity force and form an equilibrium.
 
 	We can then tweak the stiffness constant to achieve a pressure acceleration where even a fast moving particle can be stopped by the boundary.
-	A closer view of the acting forces during the collision is shown in \figref{fig:singleParticleForces}. At the start in free fall the fluid particle has no neighboring particles and is not subject to any pressure. When coming closer than the kernel support $\hbar=0.7$, a pressure builds up. This results in a spike of pressure acceleration, velocity and position, decelerating and then repelling the particle above the boundary. It bounces for a few times with decreasing y-magnitude and finally comes to rest after around 200 steps. At rest the gravity acceleration is canceled by the other accelerations, which still let the particle oscillate slightly. The stiffness constant used here is $10^6$.
+	A closer view of the acting forces during the collision is shown in \figref{fig:singleParticleForces}. At the start in free fall the fluid particle has no neighboring particles and is not subject to any pressure. When coming closer than the kernel support $\hbar=0.7$, a pressure begins to build up. This results in a spike of pressure acceleration, velocity and position, decelerating and then repelling the particle back above the boundary. It bounces for a few times with decreasing y-magnitude and finally comes to rest after around 20 thousand steps. At rest the gravity acceleration is canceled by the other accelerations, which still let the particle oscillate slightly. The stiffness constant used in \figref{fig:singleParticleForces} is one million, the lowest value tested. Higher stiffness constants increase the magnitude and frequency of the acceleration and pressure oscillations as well as decrease the width of their peaks.
 	
 	\begin{figure}
 	\begin{subfigure}[t]{0.49\linewidth}
@@ -440,23 +440,23 @@
 		\label{fig:stiffnessYheight}
 	\end{figure}
 
-	We can note that different stiffness values result in the particle being repelled earlier from the boundary and not penetrating it that deep in \figref{fig:stiffnessYheight}. Using a very low stiffness like $k=1000$ leads to insufficient forces to stop the falling particle and it penetrating the boundary.
+	We can note that higher stiffness values result in the particle being repelled earlier from the boundary and not penetrating it that deep in \figref{fig:stiffnessYheight}. Using a very low stiffness like $k=1000$ leads to insufficient forces to stop the falling particle and it penetrating the boundary.
 	
-	Next to the pressure force which is dependent on the distances and masses of the particles, the viscosity acceleration is dependent on the velocity. As the boundary particles have a velocity of zero, the viscosity acceleration of the fluid particle shown in \figref{fig:singleParticleForces} first results in a repelling force on the particle, but also keeps it from bouncing back up too high. A lower viscosity would then result in a higher y position after the first contact with the boundary, at around 130 steps in \figref{fig:stiffnessYheight}.
+	Next to the pressure force which is dependent on the distances and masses of the particles, the viscosity acceleration is dependent on the velocity. As the boundary particles have a velocity of zero, the viscosity acceleration of the fluid particle shown in \figref{fig:singleParticleForces} first results in a repelling force on the particle (after around 4000 steps), but also keeps it from bouncing back up too high with a similar acceleration after around 5000 steps. A lower viscosity would then result in a higher y position after the first contact with the boundary, which we can see for all diferent stiffness values (1,3,4,5 and 10 million) \figref{fig:stiffnessYheight}.
 	
 	\FloatBarrier
 	
 	\subsection{Density deviation and the stiffness constant}\label{sec:density_deviation}
 	The pressure forces acting on the fluid particles at rest oscillate around the negative gravity acceleration, as can be seen in \figref{fig:singleParticleForces} after around 200 steps. They give rise to a small density fluctuation of the fluid, which centers closely around the rest density. The effect can  also be seen in the height of a particle in \figref{fig:stiffnessYheight} after around 250 steps.
 		
-	In \figref{fig:DensityErrorOverTime} we can observe the average density at rest is slightly higher than the goal / set rest density, meaning the fluid is slightly compressed. Because we are simulating incompressible fluids, it is desired to minimize this, targeting a relative density error of usually 1-0.5 \% \autocite{koschier_survey_2022}. Instead of a the state equation like \eqref{eqn:state_equation_gas_law} or \eqref{eqn:tait_state_equation} that only compute the density locally, a global pressure solver based on a pressure poisson equation can lead to a more controlled density error \autocite[p. 742]{koschier_survey_2022}.
+	In \figref{fig:DensityErrorOverTime} we can observe the average density at rest is slightly higher than the set rest density, meaning the fluid is slightly compressed. Higher stiffness constants also lead to a lower error and less stronger, but more frequent oscillations. This directly arises from the pressure and acceleration behavior noted in \figref{fig:singleParticleForces}. Because we want to be able to simulate incompressible fluids and achieve simulation stability, it is desired to minimize this behavior and target a relative density error of usually 1-0.5 \% \autocite{koschier_survey_2022}. Instead of a the state equation like \eqref{eqn:state_equation_gas_law} or \eqref{eqn:tait_state_equation} that only compute the density locally, a global pressure solver based on a pressure poisson equation can lead to a more controlled density error \autocite[p. 742]{koschier_survey_2022}.
 	
 
 	
 	
 	\begin{figure}[H]
 		\includegraphics[width=1\linewidth]{figures/DensityErrorComparison}
-		\caption{\textbf{Absolute percentage error of the average fluid density (against rest density) over time for different stiffness constants.} Shown is a later part of a simulation when the fluid that comes to rest. A higher stiffness constant results in lower density error.}
+		\caption{\textbf{Percentage error of the average fluid density (against rest density) over time for different stiffness constants.} Shown is a later part of a simulation when the fluid that comes to rest. A higher stiffness constant results in lower density error.}
 		\label{fig:DensityErrorOverTime}
 	\end{figure}
 	
@@ -479,7 +479,7 @@
 	It also critically affects performance: if it is too small, the simulation needs too much computation time to simulate a fluid for a given time length. If it is too large, the quality can degrade or the simulation can break down, for example when particles penetrate boundaries or the fluid mass seems to explode. We aim to keep the timestep close to the limit set by \eqref{eqn:CFL} as a larger timestep results in a significant decrease in wall-clock time.
 	 
 	
-	As a higher stiffness increases the magnitude of the pressure acceleration $- \frac{1}{\rho} \nabla \pre$ through \eqref{eqn:state_equation_gas_law} and also the frequency of density oscillations (as can be seen in \figref{fig:DensityErrorOverTime}), other quantities like density, velocity and acceleration of particles are also affected by the constant. Therefore we have to decrease the timestep for a stable simulation for an increasing $k$ or $\acc$. For this we use a simple empirical approach that relates timestep as $\Delta t \sim \sqrt{\frac{\text{particle size}}{\text{maximum acceleration}}}$. This allows the program to run thousands of particles interactively.
+	As a higher stiffness increases the magnitude of the pressure acceleration $- \frac{1}{\rho} \nabla \pre$ through \eqref{eqn:state_equation_gas_law} and also the frequency of density oscillations (as can be seen in \figref{fig:DensityErrorOverTime}), other quantities like density, velocity and acceleration of particles are also affected by the constant. Therefore we have to decrease the timestep for a stable simulation for an increasing $k$ or $\acc$. For this we use a simple empirical approach that relates timestep as $\Delta t \sim \sqrt{\frac{\text{particle size}}{\text{maximum acceleration}}}$. This allows the program to run thousands of particles interactively by decreasing the timestep when large forces are present and accelerates the simulation when the fluid is at rest.
 	
 	\subsection{Error sources and stability}
 	Using the results of the last sections, we can conclude that some problems of instability arise through the use of a local state equation and the usage of \eqref{eqn:sph_density_reconstruction} to compute density. We clamp the deviation to be positive in the pressure reconstruction in \eqref{eqn:state_equation_gas_law} which avoids unphysical behavior \autocite[p. 11]{koschier_smoothed_2019}.
@@ -490,17 +490,17 @@
 	\label{fig:freeSurfaceDensity}
 	\end{figure}
 	
-	In \figref{fig:freeSurfaceDensity} we can observe the effect of underestimating the density at the fluid surface. Because the fluid particles at the surface do not have a complete neighborhood, their density is underestimated, which can lead to problems with pressure and the resulting forces and violate energy conservation.
+	In \figref{fig:freeSurfaceDensity} the effect of underestimating the density at the fluid surface is shown. Because the fluid particles at the surface do not have a complete neighborhood, their density is underestimated, which can lead to problems with pressure and the resulting forces and violate energy conservation.
 	
-	This surface deficiency can be also seen in \figref{fig:DensityErrorOverTime} where the fluid density is underestimated in the beginning steps. This arises because in that scenario, the fluid mass starts as a single block slightly above the boundary, leading to the surface deficiency arising all around the fluid and thereby underestimating the density.
+	This surface deficiency can be also seen in \figref{fig:DensityErrorOverTime} where the fluid density is underestimated in the beginning steps. This arises because in that scenario, the fluid mass starts as a single block slightly above the boundary, leading to the surface deficiency arising all around the fluid block and thereby underestimating the density.
 	The error introduced by the surface deficiency could be remedied by using ghost particles at the surface. Another approach would be using a global pressure solver, like with Implicit incompressible SPH (IISPH) \autocite{koschier_survey_2022}.
 	
-	Another error not shown but which often arose during initial testing was at the boundaries. The static boundary particles reflect any pressure, which can result in huge pressure spikes under e.g. a collapsing dam scenario. Under a small stiffness constant, they are prone to being penetrated when scenarios with more fluid mass are simulated. This was mitigated by exploring valid ranges of the stiffness constant, which we needed to scale to counter increased dynamic pressure at the boundaries.
+	Another error not shown but which often arose during initial testing was at the boundaries. The static boundary particles reflect any pressure, which can result in huge pressure spikes under e.g. a collapsing dam scenario. Under a small stiffness constant, they are prone to being penetrated when scenarios with more fluid mass are simulated. This was mitigated by exploring valid ranges of the stiffness constant, which we needed to scale to counter increased dynamic pressure at the boundaries. The range of $k$ from 1 to 10 million (and constant viscosity of $\nu=0.6$) proved safe for the scenarios that were tested.
 
 	
 	\section{Summary}
 	
-	This report documented the implementation and analysis of a 2D-SPH simulation code. To calculate local pressure we use a state equation, neighbor search is conducted using uniform grids. We showed different approaches for neighbor search, kernel and kernel gradient implementations as well as their validation through unit-tests in sections \ref{sec:implementation} and \ref{sec:analysis}. Different experiments explored the role of the stiffness constant in the pressure equation, viscosity, and timestep limitations and behavior at boundaries. The resulting program, while not the most compute-efficient, allows interactive simulation with user-defined values to explore different scenarios and the interdependent behavior of the stiffness constant, rest density, viscosity and timestep size.
+	This report documented the implementation and analysis of a 2D-SPH simulation code. To calculate local pressure we used a state equation, neighbor search is conducted using uniform grids. We showed different approaches for neighbor search, kernel and kernel gradient implementations as well as their validation through unit-tests in sections \ref{sec:implementation} and \ref{sec:analysis}. Different experiments explored the role of the stiffness constant in the pressure equation, viscosity, and timestep limitations as well as behavior at boundaries. The resulting program, while not the most compute-efficient, allows interactive simulation with user-defined values to explore different scenarios and the interdependent behavior of the stiffness constant, rest density, viscosity and timestep size. The code can be found at \hyperlink{https://github.com/hagnernils/fluidSim2d}{\texttt{https://github.com/hagnernils/fluidSim2d}}.
 	
 
 	\printbibliography
