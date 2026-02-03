@@ -153,8 +153,8 @@
        \end{cases}
 		\label{eqn:cubic_spline}
 	\end{equation}
-	where $\sigma$ is a normalization factor of $\sigma=\frac{15}{h^2 14\pi}$ for the 2D case, $q=\norm{\pos_i - \pos_j}/h$. The smoothing length $h$ usually defines the kernel support radius $\hbar$ and thus the number of samples $j$ it takes into account. For the kernel used in \autocite{koschier_smoothed_2019} the smoothing length is equal to the support radius, for \eqref{eqn:cubic_spline}, the variant we use, the support radius is $2 h$. This kernel support can also become a dynamic parameter dependent on e.g. mass, density or gravitational potential \autocite{monaghan_smoothed_2005}, allowing for locally different resolutions and thus saving computation time on decrease and increasing quality of the simulation when increased. For simplicity, we fix the smoothing length here to be equal to the particle size, so that the kernel defined in \eqref{eqn:cubic_spline} has a support radius of two particle diameters.
-	%2 \text{particle size}.
+	where $\sigma$ is a normalization factor of $\sigma=\frac{15}{h^2 14\pi}$ for the 2D case, $q=\norm{\pos_i - \pos_j}/h$. The smoothing length $h$ is a scale parameter, for this chosen kernel it also implicitly defines the kernel support radius $\hbar$ and thus the number of samples $j$ it takes into account. For the kernel used in \autocite{koschier_smoothed_2019} the smoothing length is equal to the support radius, for \eqref{eqn:cubic_spline}, the variant we use, the relation for the support radius and smoothing length is $\hbar = 2 h$. This kernel support can also become a dynamic parameter dependent on e.g. mass, density or gravitational potential \autocite{monaghan_smoothed_2005}, allowing for locally different resolutions and thus saving computation time on decrease and increasing quality of the simulation when increased. For simplicity, we fix the smoothing length here to be equal to the particle size, so that the kernel defined in \eqref{eqn:cubic_spline} has a support radius of two particle diameters. That is, assuming even spacing $\Delta x$ between particles (and the same particle size), we set $h = \Delta x$ and $\hbar = 2 \Delta x$.
+
 	
 	
 		
@@ -339,7 +339,7 @@
     	\caption{Hexagonal shape in a resting fluid.}
     	\label{fig:kernelvaluesunordered}
     	\end{subfigure}
-    	\caption{ \textbf{Kernel contributions in gray-scale to a particle with different neighbor sets.} The values are divided by the value $\W(0)$ of the white center particle for clarity. Fluid particles not in the neighbor set are colored red. Note that on a perfect grid in \figref{fig:kernelvaluesgrid} the only contributing particles are the ones directly adjacent, and the neighbor set is limited to only 9 particles including the centered itself. On more disordered regions as seen in \figref{fig:kernelvaluesordered} the neighbor set may include more particles outside the support of the kernel. In \figref{fig:kernelvaluesunordered} a hexagonal shape shows how a maximum of particles can contribute in a fluid at rest.}
+    	\caption{ \textbf{Kernel contributions in gray-scale to a particle with different neighbor sets.} The values are divided by the value $\W(0)$ of the white center particle for clarity. Fluid particles not in the neighbor set are colored red. Note that on a perfect grid in \figref{fig:kernelvaluesgrid} the only contributing particles are the ones directly adjacent, and the neighbor set is limited to only nine particles including the centered itself. On more disordered regions as seen in \figref{fig:kernelvaluesordered} the neighbor set may include more particles outside the support of the kernel. In \figref{fig:kernelvaluesunordered} a hexagonal shape shows how a maximum of particles can contribute in a fluid at rest.}
     	\label{fig:kernelvalues}
     \end{figure}
     
